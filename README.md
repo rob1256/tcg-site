@@ -1,3 +1,8 @@
+# Improvements
+1. Add local caching of API requests
+   1. Allow for batch getting multiple card details in one call rather than a call per card
+
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
