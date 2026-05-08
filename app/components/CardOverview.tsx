@@ -1,19 +1,17 @@
-import { CardModel } from "@tcgdex/sdk";
-
-import { TYPE_COLOR_MAPPING } from "@/app/lib/mappings";
+import { TYPE_COLOR_MAPPING } from "@/app/lib/mappings"
+import type { CardSummary } from "@/app/lib/types"
 
 interface CardOverviewProps {
-  cardDetails: CardModel;
+  cardDetails: CardSummary
 }
 
-const FALLBACK_TYPE = { color: "#94a3b8", glyph: "◎" };
+const FALLBACK_TYPE = { color: "#94a3b8", glyph: "◎" }
 
 export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
-  const primaryType = card.types?.[0];
+  const primaryType = card.types?.[0]
   const typeStyle = primaryType
     ? (TYPE_COLOR_MAPPING[primaryType] ?? FALLBACK_TYPE)
-    : FALLBACK_TYPE;
-  const imageUrl = card.image ? card.getImageURL("high", "webp") : null;
+    : FALLBACK_TYPE
 
   return (
     <div className="relative w-full overflow-hidden flex flex-col gap-[4%] rounded-[14px] p-[6%] border border-slate-700 bg-slate-900 text-slate-100 cursor-pointer select-none transition-transform duration-200 hover:scale-[1.02]">
@@ -49,10 +47,10 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
 
       {/* Art window */}
       <div className="relative w-full aspect-2/3 rounded-lg overflow-hidden border border-slate-800 bg-slate-950">
-        {imageUrl ? (
+        {card.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={imageUrl}
+            src={card.imageUrl}
             alt={card.name}
             className="absolute inset-0 w-full h-full object-contain"
           />
@@ -77,7 +75,7 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
                     {atk.cost.map((attackCostColorName, j) => {
                       const attackCostColorStyle =
                         TYPE_COLOR_MAPPING[attackCostColorName] ??
-                        FALLBACK_TYPE;
+                        FALLBACK_TYPE
 
                       return (
                         <div
@@ -88,7 +86,7 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
                             boxShadow: `0 0 4px ${attackCostColorStyle.color}80`,
                           }}
                         />
-                      );
+                      )
                     })}
                   </div>
                 )}
@@ -113,5 +111,5 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
         </span>
       </div>
     </div>
-  );
+  )
 }

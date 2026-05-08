@@ -1,10 +1,10 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
-import type { CardModel } from "@tcgdex/sdk";
 
+import type { CardSummary } from "@/app/lib/types";
 import CardOverview from "./CardOverview";
 
-function makeCard(overrides: object = {}): CardModel {
+function makeCard(overrides: object = {}): CardSummary {
   return {
     id: "swsh3-136",
     localId: "136",
@@ -13,17 +13,14 @@ function makeCard(overrides: object = {}): CardModel {
     stage: undefined,
     types: ["Lightning"],
     hp: 60,
-    image: "https://assets.tcgdex.net/card",
-    getImageURL: jest
-      .fn()
-      .mockReturnValue("https://assets.tcgdex.net/card/high.webp"),
+    imageUrl: "https://assets.tcgdex.net/card/high.webp",
     attacks: [],
     set: {
       id: "swsh3",
-      cardCount: { official: 189, total: 210 },
+      cardCount: { official: 189 },
     },
     ...overrides,
-  } as unknown as CardModel;
+  } as unknown as CardSummary;
 }
 
 describe("CardOverview", () => {
@@ -94,23 +91,8 @@ describe("CardOverview", () => {
       expect(img).toHaveAttribute("alt", "Pikachu");
     });
 
-    it("calls getImageURL with high quality webp format", () => {
-      const getImageURL = jest
-        .fn()
-        .mockReturnValue("https://example.com/img.webp");
-      render(
-        <CardOverview
-          cardDetails={makeCard({
-            image: "https://example.com/img",
-            getImageURL,
-          })}
-        />,
-      );
-      expect(getImageURL).toHaveBeenCalledWith("high", "webp");
-    });
-
-    it("shows no-image fallback when card.image is absent", () => {
-      render(<CardOverview cardDetails={makeCard({ image: undefined })} />);
+    it("shows no-image fallback when imageUrl is null", () => {
+      render(<CardOverview cardDetails={makeCard({ imageUrl: null })} />);
       expect(screen.queryByRole("img")).not.toBeInTheDocument();
       expect(screen.getByText("No image")).toBeInTheDocument();
     });
@@ -219,7 +201,7 @@ describe("CardOverview", () => {
         <CardOverview
           cardDetails={makeCard({
             localId: "5",
-            set: { id: "swsh3", cardCount: { official: 9, total: 210 } },
+            set: { id: "swsh3", cardCount: { official: 9 } },
           })}
         />,
       );
@@ -233,7 +215,7 @@ describe("CardOverview", () => {
         <CardOverview
           cardDetails={makeCard({
             localId: "136",
-            set: { id: "swsh3", cardCount: { official: 189, total: 210 } },
+            set: { id: "swsh3", cardCount: { official: 189 } },
           })}
         />,
       );
@@ -247,11 +229,11 @@ describe("CardOverview", () => {
       expect(setPosition).toHaveTextContent("189");
     });
 
-    it("renders the set id", () => {
+    it("renders set id in footer", () => {
       render(
         <CardOverview
           cardDetails={makeCard({
-            set: { id: "base1", cardCount: { official: 102, total: 110 } },
+            set: { id: "base1", cardCount: { official: 102 } },
           })}
         />,
       );
