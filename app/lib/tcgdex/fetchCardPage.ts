@@ -2,9 +2,17 @@ import { Query } from "@tcgdex/sdk"
 import type { CardModel } from "@tcgdex/sdk"
 
 import tcgdex from "./sdk"
-import type { CardSummary } from "../types"
+import type { CardSummary, CardPricing } from "../types"
 
 export const PAGE_SIZE = 48
+
+function extractPrice(card: CardModel): CardSummary["price"] {
+  const { cardmarket } = (card as unknown as { pricing?: CardPricing }).pricing ?? {}
+  if (!cardmarket) return null
+
+  const avg = cardmarket.avg ?? cardmarket["avg-holo"]
+  return avg ? { amount: avg, currency: "EUR" } : null
+}
 
 // Convert CardModel instances to plain object so it can pass between server-side and client-side context
 function toCardSummary(card: CardModel): CardSummary {
@@ -22,6 +30,7 @@ function toCardSummary(card: CardModel): CardSummary {
       id: card.set.id,
       cardCount: { official: card.set.cardCount.official },
     },
+    price: extractPrice(card),
   }
 }
 

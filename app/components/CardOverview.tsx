@@ -1,17 +1,17 @@
-import { TYPE_COLOR_MAPPING } from "@/app/lib/mappings"
-import type { CardSummary } from "@/app/lib/types"
+import { TYPE_COLOR_MAPPING } from "@/app/lib/mappings";
+import type { CardSummary } from "@/app/lib/types";
 
 interface CardOverviewProps {
-  cardDetails: CardSummary
+  cardDetails: CardSummary;
 }
 
-const FALLBACK_TYPE = { color: "#94a3b8", glyph: "◎" }
+const FALLBACK_TYPE = { color: "#94a3b8", glyph: "◎" };
 
 export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
-  const primaryType = card.types?.[0]
+  const primaryType = card.types?.[0];
   const typeStyle = primaryType
     ? (TYPE_COLOR_MAPPING[primaryType] ?? FALLBACK_TYPE)
-    : FALLBACK_TYPE
+    : FALLBACK_TYPE;
 
   return (
     <div className="relative w-full overflow-hidden flex flex-col gap-[4%] rounded-[14px] p-[6%] border border-slate-700 bg-slate-900 text-slate-100 cursor-pointer select-none transition-transform duration-200 hover:scale-[1.02]">
@@ -75,7 +75,7 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
                     {atk.cost.map((attackCostColorName, j) => {
                       const attackCostColorStyle =
                         TYPE_COLOR_MAPPING[attackCostColorName] ??
-                        FALLBACK_TYPE
+                        FALLBACK_TYPE;
 
                       return (
                         <div
@@ -86,7 +86,7 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
                             boxShadow: `0 0 4px ${attackCostColorStyle.color}80`,
                           }}
                         />
-                      )
+                      );
                     })}
                   </div>
                 )}
@@ -102,6 +102,16 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
         </div>
       )}
 
+      {/* Price */}
+      <div className="text-center text-[1em] text-slate-300">
+        {card.price !== null && (
+          <>
+            <span>Market Average: </span>€ {card.price.amount.toFixed(2)}
+          </>
+        )}
+        {card.price === null && <span>No pricing information found</span>}
+      </div>
+
       {/* Footer: card ID + set/position */}
       <div className="flex items-center justify-between text-[0.55em] font-mono text-slate-500">
         <span>{card.id}</span>
@@ -111,5 +121,5 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
         </span>
       </div>
     </div>
-  )
+  );
 }
