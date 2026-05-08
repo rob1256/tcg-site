@@ -14,12 +14,14 @@ const Home = async () => {
   const cards = await Promise.all(page1.map((card) => card.getCard()));
 
   return (
-    <>
-      <h1>Home</h1>
-      {cards.map(
-        (card) => card && <CardOverview key={card.id} cardDetails={card} />,
-      )}
-    </>
+    <main className="p-6">
+      <h1 className="text-2xl font-bold mb-6">Cards</h1>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        {cards.map(
+          (card) => card && <CardOverview key={card.id} cardDetails={card} />,
+        )}
+      </div>
+    </main>
   );
 };
 
