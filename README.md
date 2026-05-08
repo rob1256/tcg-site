@@ -1,41 +1,31 @@
-# Improvements
-1. Add local caching of API requests
-   1. Allow for batch getting multiple card details in one call rather than a call per card
+# TCG Site
 
+A Pokémon TCG card browser built to explore Next.js App Router and React Server Component patterns. Cards are fetched server-side via the TCGdex API and rendered in an infinite-scroll grid with name search and per-card pricing.
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Tech stack
 
-## Getting Started
+| | Why |
+|---|---|
+| **Next.js App Router** | RSC means TCGdex API calls never reach the client. Card data crosses the RSC→client boundary as plain serialisable JSON, keeping the client bundle small. |
+| **`@tcgdex/sdk`** | Typed SDK for the TCGdex API with a built-in 1h cache — no extra caching layer needed. |
+| **Tailwind CSS v4** | Config lives in CSS via `@theme` blocks; no separate config file. |
+| **TypeScript** | Enforces the RSC→client serialisation boundary — `CardSummary` (plain object) vs `CardModel` (has methods, server-only). |
 
-First, run the development server:
+## Running locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev     # dev server on localhost:3000
+npm test        # Jest test suite with coverage
+npm run build   # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Potential improvements
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Card detail page with full stats, abilities, weaknesses, and set info
+- Browse by set or series
+- Additional filtering and sorting — by type, rarity, HP, price
+- Show result count for searches
+- List view alongside the current grid view
+- Multi-language support (the SDK has built-in language switching)
+- Tailwind theme for shared colours and type styles
+- Batch card fetching to reduce API calls on page load
