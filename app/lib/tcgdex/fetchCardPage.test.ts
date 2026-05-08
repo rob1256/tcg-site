@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom";
 
 import type { CardModel } from "@tcgdex/sdk";
-import { Query } from "@tcgdex/sdk";
 
 import { fetchCardPage, PAGE_SIZE } from "./fetchCardPage";
 
@@ -15,6 +14,8 @@ jest.mock("@tcgdex/sdk", () => ({
     create: jest.fn(() => ({
       paginate: jest.fn().mockReturnThis(),
       sort: jest.fn().mockReturnThis(),
+      equal: jest.fn().mockReturnThis(),
+      like: jest.fn().mockReturnThis(),
     })),
   },
 }));
@@ -131,6 +132,7 @@ describe("fetchCardPage", () => {
         types: ["Lightning"],
         attacks: [{ name: "Thunderbolt", cost: ["Lightning"], damage: 90 }],
         set: { id: "swsh3", cardCount: { official: 189 } },
+        price: null,
       });
     });
 
@@ -159,6 +161,71 @@ describe("fetchCardPage", () => {
       await fetchCardPage(1);
 
       expect(model.getImageURL).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("extractPrice", () => {
+    it("returns null when card has no pricing", async () => {
+      mockList.mockResolvedValue([makeResume(makeCardModel())]);
+
+      const { cards } = await fetchCardPage(1);
+
+      expect(cards[0].price).toBeNull();
+    });
+
+    it("returns EUR price from cardmarket avg", async () => {
+      const model = makeCardModel({ pricing: { cardmarket: { avg: 2.5 } } });
+      mockList.mockResolvedValue([makeResume(model)]);
+
+      const { cards } = await fetchCardPage(1);
+
+      expect(cards[0].price).toEqual({ amount: 2.5, currency: "EUR" });
+    });
+
+    it("falls back to avg-holo when avg is absent", async () => {
+      const model = makeCardModel({ pricing: { cardmarket: { "avg-holo": 5.0 } } });
+      mockList.mockResolvedValue([makeResume(model)]);
+
+      const { cards } = await fetchCardPage(1);
+
+      expect(cards[0].price).toEqual({ amount: 5.0, currency: "EUR" });
+    });
+
+    it("returns null when cardmarket has neither avg nor avg-holo", async () => {
+      const model = makeCardModel({ pricing: { cardmarket: { low: 1.0 } } });
+      mockList.mockResolvedValue([makeResume(model)]);
+
+      const { cards } = await fetchCardPage(1);
+
+      expect(cards[0].price).toBeNull();
+    });
+  });
+
+  describe("name filter", () => {
+    let mockQueryInstance: { paginate: jest.Mock; sort: jest.Mock; equal: jest.Mock; like: jest.Mock };
+
+    beforeEach(() => {
+      const MockQuery = jest.requireMock("@tcgdex/sdk").Query;
+      mockQueryInstance = {
+        paginate: jest.fn().mockReturnThis(),
+        sort: jest.fn().mockReturnThis(),
+        equal: jest.fn().mockReturnThis(),
+        like: jest.fn().mockReturnThis(),
+      };
+      MockQuery.create.mockReturnValue(mockQueryInstance);
+      mockList.mockResolvedValue([]);
+    });
+
+    it("does not apply a name filter when name is not provided", async () => {
+      await fetchCardPage(1);
+
+      expect(mockQueryInstance.like).not.toHaveBeenCalled();
+    });
+
+    it("applies a partial name filter when name is provided", async () => {
+      await fetchCardPage(1, "pikachu");
+
+      expect(mockQueryInstance.like).toHaveBeenCalledWith("name", "pikachu");
     });
   });
 });

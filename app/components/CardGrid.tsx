@@ -7,6 +7,7 @@ import type { CardSummary } from "@/app/lib/types";
 
 import CardOverview from "./CardOverview";
 import LoadingSpinner from "./LoadingSpinner";
+import SearchInput from "./SearchInput";
 
 type Status = "idle" | "loading" | "error" | "exhausted";
 
@@ -20,20 +21,31 @@ export default function CardGrid({ initialCards, initialHasMore }: Props) {
   const [status, setStatus] = useState<Status>(
     initialHasMore ? "idle" : "exhausted",
   );
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  // Refs keep loadMore's closure fresh without causing re-renders
   const pageRef = useRef(1);
   const statusRef = useRef<Status>(initialHasMore ? "idle" : "exhausted");
-
+  const searchRef = useRef("");
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const isFirstRender = useRef(true);
 
-  // Load more function that also handles status updates
+  // Setup debounced search
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // Load more method dealing with state using refs to avoid reload
   const loadMore = useCallback(async () => {
     if (statusRef.current !== "idle") return;
     statusRef.current = "loading";
     setStatus("loading");
     try {
-      const { cards: next, hasMore } = await fetchCards(pageRef.current + 1);
+      const { cards: next, hasMore } = await fetchCards(
+        pageRef.current + 1,
+        searchRef.current || undefined,
+      );
       pageRef.current += 1;
       setCards((prev) => [...prev, ...next]);
       const nextStatus: Status = hasMore ? "idle" : "exhausted";
@@ -45,14 +57,28 @@ export default function CardGrid({ initialCards, initialHasMore }: Props) {
     }
   }, []);
 
-  // Retry callback for if there is an error lazy-loading
+  // Retry for when there is an error in lazy loading
   const retry = useCallback(() => {
     statusRef.current = "idle";
     setStatus("idle");
     loadMore();
   }, [loadMore]);
 
-  // Setup observer for when sentinel div comes into view for lazy-loading
+  // Reset and re-fetch from page 1 when the debounced search term changes
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    searchRef.current = debouncedSearch;
+    pageRef.current = 0;
+    statusRef.current = "idle";
+    setCards([]);
+    setStatus("idle");
+    loadMore();
+  }, [debouncedSearch, loadMore]);
+
+  // Setup lazy loading observer
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
@@ -68,6 +94,10 @@ export default function CardGrid({ initialCards, initialHasMore }: Props) {
 
   return (
     <div>
+      <div className="mb-6">
+        <SearchInput value={search} onChange={setSearch} />
+      </div>
+
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         {cards.map((card) => (
           <CardOverview key={card.id} cardDetails={card} />
@@ -88,7 +118,13 @@ export default function CardGrid({ initialCards, initialHasMore }: Props) {
         </div>
       )}
 
-      {status === "exhausted" && (
+      {status === "exhausted" && cards.length === 0 && (
+        <p className="py-8 text-center text-sm font-mono text-slate-600">
+          No cards found
+        </p>
+      )}
+
+      {status === "exhausted" && cards.length > 0 && (
         <p className="py-8 text-center text-sm font-mono text-slate-600">
           All cards loaded
         </p>

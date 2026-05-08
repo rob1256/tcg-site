@@ -104,10 +104,8 @@ export default function CardOverview({ cardDetails: card }: CardOverviewProps) {
 
       {/* Price */}
       <div className="text-center text-[1em] text-slate-300">
-        {card.price !== null && (
-          <>
-            <span>Market Average: </span>€ {card.price.amount.toFixed(2)}
-          </>
+        {card.price && (
+          <span>Market Average: € {card.price.amount.toFixed(2)}</span>
         )}
         {card.price === null && <span>No pricing information found</span>}
       </div>

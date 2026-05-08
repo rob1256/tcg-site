@@ -34,13 +34,13 @@ function toCardSummary(card: CardModel): CardSummary {
   }
 }
 
-export async function fetchCardPage(page: number): Promise<{
+export async function fetchCardPage(page: number, name?: string): Promise<{
   cards: CardSummary[]
   hasMore: boolean
 }> {
-  const resumes = await tcgdex.card.list(
-    Query.create().paginate(page, PAGE_SIZE).sort("name", "ASC"),
-  )
+  let query = Query.create().paginate(page, PAGE_SIZE).sort("name", "ASC")
+  if (name) query = query.like("name", name)
+  const resumes = await tcgdex.card.list(query)
   const cardModels = await Promise.all(resumes.map((r) => r.getCard()))
   const cards = cardModels
     .filter((c): c is CardModel => c !== null)

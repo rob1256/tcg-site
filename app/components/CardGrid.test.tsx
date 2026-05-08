@@ -22,6 +22,23 @@ jest.mock("./LoadingSpinner", () => ({
   default: () => <div data-testid="loading-spinner" />,
 }));
 
+jest.mock("./SearchInput", () => ({
+  __esModule: true,
+  default: ({
+    value,
+    onChange,
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+  }) => (
+    <input
+      data-testid="search-input"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  ),
+}));
+
 jest.mock("@/app/lib/actions/fetchCards", () => ({
   fetchCards: jest.fn(),
 }));
@@ -117,7 +134,7 @@ describe("CardGrid", () => {
         triggerIntersection(true);
       });
 
-      expect(mockFetchCards).toHaveBeenCalledWith(2);
+      expect(mockFetchCards).toHaveBeenCalledWith(2, undefined);
     });
 
     it("increments the page number on subsequent loads", async () => {
@@ -133,8 +150,8 @@ describe("CardGrid", () => {
         triggerIntersection(true);
       });
 
-      expect(mockFetchCards).toHaveBeenNthCalledWith(1, 2);
-      expect(mockFetchCards).toHaveBeenNthCalledWith(2, 3);
+      expect(mockFetchCards).toHaveBeenNthCalledWith(1, 2, undefined);
+      expect(mockFetchCards).toHaveBeenNthCalledWith(2, 3, undefined);
     });
 
     it("appends new cards to the existing grid", async () => {
@@ -272,8 +289,8 @@ describe("CardGrid", () => {
       });
 
       // Both calls should have requested page 2 — page counter must not advance on error
-      expect(mockFetchCards).toHaveBeenNthCalledWith(1, 2);
-      expect(mockFetchCards).toHaveBeenNthCalledWith(2, 2);
+      expect(mockFetchCards).toHaveBeenNthCalledWith(1, 2, undefined);
+      expect(mockFetchCards).toHaveBeenNthCalledWith(2, 2, undefined);
     });
   });
 
@@ -343,6 +360,84 @@ describe("CardGrid", () => {
       });
 
       expect(mockFetchCards).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("search", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("renders the search input", () => {
+      render(<CardGrid initialCards={INITIAL} initialHasMore={true} />);
+      expect(screen.getByTestId("search-input")).toBeInTheDocument();
+    });
+
+    it("does not fetch before the debounce delay has elapsed", () => {
+      render(<CardGrid initialCards={INITIAL} initialHasMore={true} />);
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "pikachu" },
+      });
+
+      expect(mockFetchCards).not.toHaveBeenCalled();
+    });
+
+    it("fetches from page 1 with the search term after debounce", async () => {
+      mockFetchCards.mockResolvedValue({ cards: [], hasMore: false });
+      render(<CardGrid initialCards={INITIAL} initialHasMore={true} />);
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "pikachu" },
+      });
+
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+
+      expect(mockFetchCards).toHaveBeenCalledWith(1, "pikachu");
+    });
+
+    it("replaces the card list instead of appending when a search is applied", async () => {
+      mockFetchCards.mockResolvedValue({ cards: PAGE_2, hasMore: false });
+      render(<CardGrid initialCards={INITIAL} initialHasMore={true} />);
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "pikachu" },
+      });
+
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+
+      expect(screen.getAllByTestId("card")).toHaveLength(PAGE_2.length);
+      expect(screen.getByText("Card d")).toBeInTheDocument();
+      expect(screen.queryByText("Card a")).not.toBeInTheDocument();
+    });
+
+    it("shows 'No cards found' when a search returns no results", async () => {
+      mockFetchCards.mockResolvedValue({ cards: [], hasMore: false });
+      render(<CardGrid initialCards={INITIAL} initialHasMore={true} />);
+
+      fireEvent.change(screen.getByTestId("search-input"), {
+        target: { value: "zzz" },
+      });
+
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+
+      expect(screen.getByText("No cards found")).toBeInTheDocument();
+    });
+
+    it("does not show 'No cards found' when all pages are loaded without a search", () => {
+      render(<CardGrid initialCards={INITIAL} initialHasMore={false} />);
+      expect(screen.queryByText("No cards found")).not.toBeInTheDocument();
+      expect(screen.getByText("All cards loaded")).toBeInTheDocument();
     });
   });
 

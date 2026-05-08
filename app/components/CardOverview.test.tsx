@@ -190,6 +190,32 @@ describe("CardOverview", () => {
     });
   });
 
+  describe("price", () => {
+    it("shows formatted market average when price is present", () => {
+      render(
+        <CardOverview
+          cardDetails={makeCard({ price: { amount: 2.5, currency: "EUR" } })}
+        />,
+      );
+      expect(screen.getByText("Market Average: € 2.50")).toBeInTheDocument();
+    });
+
+    it("shows no-pricing message when price is null", () => {
+      render(<CardOverview cardDetails={makeCard({ price: null })} />);
+      expect(
+        screen.getByText("No pricing information found"),
+      ).toBeInTheDocument();
+    });
+
+    it("shows neither price nor no-pricing message when price is undefined", () => {
+      render(<CardOverview cardDetails={makeCard({ price: undefined })} />);
+      expect(screen.queryByText(/Market Average/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("No pricing information found"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("footer", () => {
     it("renders the card id", () => {
       render(<CardOverview cardDetails={makeCard({ id: "xy1-25" })} />);
